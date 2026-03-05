@@ -246,23 +246,6 @@ pub fn optimize(
 
     root = opt.optimize_loop(&mut rules, expr_arena, ir_arena, root)?;
 
-    if opt_flags.cluster_with_columns() && get_or_init_members!().with_columns_count > 1 {
-        cluster_with_columns::optimize(root, ir_arena, expr_arena)
-    }
-
-    // This one should run (nearly) last as this modifies the projections
-    #[cfg(feature = "cse")]
-    if comm_subexpr_elim && !get_or_init_members!().has_ext_context {
-        let mut optimizer =
-            CommonSubExprOptimizer::new(opt_flags.contains(OptFlags::NEW_STREAMING));
-        let ir_node = IRNode::new_mutate(root);
-
-        root = try_with_ir_arena(ir_arena, expr_arena, |arena| {
-            let rewritten = ir_node.rewrite(&mut optimizer, arena)?;
-            Ok(rewritten.node())
-        })?;
-    }
-
     if opt_flags.contains(OptFlags::CHECK_ORDER_OBSERVE) {
         let members = get_or_init_members!();
         if members.has_group_by
@@ -310,6 +293,23 @@ pub fn optimize(
         let ir = slice_pushdown_opt.optimize(ir, ir_arena, expr_arena)?;
 
         ir_arena.replace(root, ir);
+    }
+
+    if opt_flags.cluster_with_columns() && get_or_init_members!().with_columns_count > 1 {
+        cluster_with_columns::optimize(root, ir_arena, expr_arena)
+    }
+
+    // This one should run (nearly) last as this modifies the projections
+    #[cfg(feature = "cse")]
+    if comm_subexpr_elim && !get_or_init_members!().has_ext_context {
+        let mut optimizer =
+            CommonSubExprOptimizer::new(opt_flags.contains(OptFlags::NEW_STREAMING));
+        let ir_node = IRNode::new_mutate(root);
+
+        root = try_with_ir_arena(ir_arena, expr_arena, |arena| {
+            let rewritten = ir_node.rewrite(&mut optimizer, arena)?;
+            Ok(rewritten.node())
+        })?;
     }
 
     expand_datasets::expand_datasets(root, ir_arena, expr_arena, apply_scan_predicate_to_scan_ir)?;
