@@ -1464,3 +1464,16 @@ def test_scan_metrics(
     assert logged_bytes_received == logged_bytes_requested
 
     assert_frame_equal(out, df)
+
+
+def test_scan_slice_filter_pushdown() -> None:
+    f = io.BytesIO()
+    df = pl.DataFrame({"a": 1})
+    df.write_parquet(f)
+
+    q = pl.scan_parquet(f).slice(0, 100_000).filter(pl.col("a").is_between(0, 110))
+
+    plan = q.explain()
+    assert not plan.startswith("FILTER")
+    assert plan.index("SELECTION") > plan.index("SCAN")
+    assert plan.index("SLICE") > plan.index("SCAN")
