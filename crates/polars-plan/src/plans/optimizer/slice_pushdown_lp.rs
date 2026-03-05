@@ -19,6 +19,10 @@ mod inner {
         pub fn new() -> Self {
             Self {
                 scratch: unitvec![],
+                // We don't maintain errors on slice as the behavior is much more predictable that way.
+                //
+                // Even if we enable maintain_errors (thereby preventing the slice from being pushed),
+                // the new-streaming engine still may not error due to early-stopping.
                 maintain_errors: false,
             }
         }
