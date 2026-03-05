@@ -1321,3 +1321,17 @@ def test_predicate_pushdown_sort_slice_26803() -> None:
         ),
     ]:
         assert_frame_equal(lazy.collect(), eager, check_row_order=False)
+
+
+def test_predicate_slice_pushdown_26816() -> None:
+    q = (
+        pl.LazyFrame({"a": [0, 1, 2]})
+        .with_columns(s=pl.sum_horizontal("*"))
+        .filter(pl.col("a") > 1)
+        .head(10)
+    )
+
+    plan = q.explain()
+
+    assert plan.index("SLICE") > plan.index("WITH_COLUMNS")
+    assert plan.index("FILTER") > plan.index("SLICE")

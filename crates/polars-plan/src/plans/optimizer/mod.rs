@@ -224,6 +224,20 @@ pub fn optimize(
         )?;
     }
 
+    if opt_flags.slice_pushdown() {
+        let mut slice_pushdown_opt = SlicePushDown::new(
+            // We don't maintain errors on slice as the behavior is much more predictable that way.
+            //
+            // Even if we enable maintain_errors (thereby preventing the slice from being pushed),
+            // the new-streaming engine still may not error due to early-stopping.
+            false, // maintain_errors
+        );
+        let ir = ir_arena.take(root);
+        let ir = slice_pushdown_opt.optimize(ir, ir_arena, expr_arena)?;
+
+        ir_arena.replace(root, ir);
+    }
+
     if opt_flags.fast_projection() {
         rules.push(Box::new(SimpleProjectionAndCollapse::new(
             opt_flags.eager(),
