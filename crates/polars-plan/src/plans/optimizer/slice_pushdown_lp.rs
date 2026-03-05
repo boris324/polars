@@ -623,7 +623,7 @@ impl SlicePushDown {
                 if let Some(combined) =
                     combine_outer_inner_slice(outer_slice, State { offset, len })
                 {
-                    self.pushdown(lp_arena.take(input), Some(combined), lp_arena, expr_arena)
+                    self.pushdown(alp, Some(combined), lp_arena, expr_arena)
                 } else {
                     let lp =
                         self.pushdown(alp, Some(State { offset, len }), lp_arena, expr_arena)?;
