@@ -612,19 +612,6 @@ impl SlicePushDown {
             ) => {
                 let alp = lp_arena.take(input);
 
-                // Both are positive, can combine into a single slice.
-                if outer_slice.offset >= 0 && offset >= 0 {
-                    let state = State {
-                        offset: offset.checked_add(outer_slice.offset).unwrap(),
-                        len: if len as i128 > outer_slice.offset as i128 {
-                            (len - outer_slice.offset as IdxSize).min(outer_slice.len)
-                        } else {
-                            0
-                        },
-                    };
-                    return self.pushdown(alp, Some(state), lp_arena, expr_arena);
-                }
-
                 // If offset is negative the length can never be greater than it.
                 if offset < 0 {
                     #[allow(clippy::unnecessary_cast)] // Necessary when IdxSize = u64.
@@ -633,37 +620,20 @@ impl SlicePushDown {
                     }
                 }
 
-                // Both are negative, can also combine (but not so simply).
-                if outer_slice.offset < 0 && offset < 0 {
-                    // We use 128-bit arithmetic to avoid overflows, clamping at the end.
-                    let inner_start_rel_end = offset as i128;
-                    let inner_stop_rel_end = inner_start_rel_end + len as i128;
-                    let naive_outer_start_rel_end = inner_stop_rel_end + outer_slice.offset as i128;
-                    let naive_outer_stop_rel_end =
-                        naive_outer_start_rel_end + outer_slice.len as i128;
-                    let clamped_outer_start_rel_end =
-                        naive_outer_start_rel_end.max(inner_start_rel_end);
-                    let clamped_outer_stop_rel_end =
-                        naive_outer_stop_rel_end.max(clamped_outer_start_rel_end);
-
-                    let state = State {
-                        offset: clamped_outer_start_rel_end
-                            .clamp(i64::MIN as i128, i64::MAX as i128)
-                            as i64,
-                        len: (clamped_outer_stop_rel_end - clamped_outer_start_rel_end)
-                            .min(IdxSize::MAX as i128) as IdxSize,
-                    };
-                    return self.pushdown(alp, Some(state), lp_arena, expr_arena);
+                if let Some(combined) =
+                    combine_outer_inner_slice(outer_slice, State { offset, len })
+                {
+                    self.pushdown(lp_arena.take(input), Some(combined), lp_arena, expr_arena)
+                } else {
+                    let lp =
+                        self.pushdown(alp, Some(State { offset, len }), lp_arena, expr_arena)?;
+                    let input = lp_arena.add(lp);
+                    Ok(Slice {
+                        input,
+                        offset: outer_slice.offset,
+                        len: outer_slice.len,
+                    })
                 }
-
-                let inner_slice = Some(State { offset, len });
-                let lp = self.pushdown(alp, inner_slice, lp_arena, expr_arena)?;
-                let input = lp_arena.add(lp);
-                Ok(Slice {
-                    input,
-                    offset: outer_slice.offset,
-                    len: outer_slice.len,
-                })
             },
             (
                 Slice {
