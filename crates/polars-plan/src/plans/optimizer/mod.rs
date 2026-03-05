@@ -198,13 +198,7 @@ pub fn optimize(
     };
 
     if opt_flags.slice_pushdown() {
-        let mut slice_pushdown_opt = SlicePushDown::new(
-            // We don't maintain errors on slice as the behavior is much more predictable that way.
-            //
-            // Even if we enable maintain_errors (thereby preventing the slice from being pushed),
-            // the new-streaming engine still may not error due to early-stopping.
-            false, // maintain_errors
-        );
+        let mut slice_pushdown_opt = SlicePushDown::new();
         let ir = ir_arena.take(root);
         let ir = slice_pushdown_opt.optimize(ir, ir_arena, expr_arena)?;
 
@@ -282,13 +276,7 @@ pub fn optimize(
 
     // Slice pushdown again after filter pushdown, to catch `filter().head(N)`
     if opt_flags.slice_pushdown() {
-        let mut slice_pushdown_opt = SlicePushDown::new(
-            // We don't maintain errors on slice as the behavior is much more predictable that way.
-            //
-            // Even if we enable maintain_errors (thereby preventing the slice from being pushed),
-            // the new-streaming engine still may not error due to early-stopping.
-            false, // maintain_errors
-        );
+        let mut slice_pushdown_opt = SlicePushDown::new();
         let ir = ir_arena.take(root);
         let ir = slice_pushdown_opt.optimize(ir, ir_arena, expr_arena)?;
 

@@ -16,10 +16,10 @@ mod inner {
     }
 
     impl SlicePushDown {
-        pub fn new(maintain_errors: bool) -> Self {
+        pub fn new() -> Self {
             Self {
                 scratch: unitvec![],
-                maintain_errors,
+                maintain_errors: false,
             }
         }
 
