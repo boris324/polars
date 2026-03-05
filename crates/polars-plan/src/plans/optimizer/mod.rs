@@ -280,7 +280,7 @@ pub fn optimize(
         }
     }
 
-    // One last try. This is to catch `filter().head(N)`
+    // Slice pushdown again after filter pushdown, to catch `filter().head(N)`
     if opt_flags.slice_pushdown() {
         let mut slice_pushdown_opt = SlicePushDown::new(
             // We don't maintain errors on slice as the behavior is much more predictable that way.
