@@ -1372,6 +1372,6 @@ def test_repeated_slice_pushdown_26815() -> None:
         .tail(3)
     )
 
-    print(q.explain())
-
-    print(q.collect())
+    plan = q.explain()
+    assert "SLICED UNION: (3, 5)" in plan
+    assert_frame_equal(q.collect(), pl.DataFrame({"a": [5, 6, 7]}))
