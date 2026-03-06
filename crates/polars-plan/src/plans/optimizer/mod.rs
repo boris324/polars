@@ -197,12 +197,16 @@ pub fn optimize(
         true
     };
 
+    let mut repeat_slice_pd_after_filter_pd = false;
+
     if opt_flags.slice_pushdown() {
         let mut slice_pushdown_opt = SlicePushDown::new();
         let ir = ir_arena.take(root);
         let ir = slice_pushdown_opt.optimize(ir, ir_arena, expr_arena)?;
 
         ir_arena.replace(root, ir);
+
+        repeat_slice_pd_after_filter_pd = slice_pushdown_opt.slice_node_in_optimized_plan;
 
         // Expressions use the stack optimizer.
         rules.push(Box::new(slice_pushdown_opt));
@@ -240,8 +244,7 @@ pub fn optimize(
 
     root = opt.optimize_loop(&mut rules, expr_arena, ir_arena, root)?;
 
-    // Slice pushdown again after filter pushdown, to catch `filter().head(N)`
-    if opt_flags.slice_pushdown() {
+    if repeat_slice_pd_after_filter_pd {
         let mut slice_pushdown_opt = SlicePushDown::new();
         let ir = ir_arena.take(root);
         let ir = slice_pushdown_opt.optimize(ir, ir_arena, expr_arena)?;

@@ -13,6 +13,7 @@ mod inner {
     pub struct SlicePushDown {
         scratch: UnitVec<Node>,
         pub(super) maintain_errors: bool,
+        pub(crate) slice_node_in_optimized_plan: bool,
     }
 
     impl SlicePushDown {
@@ -24,6 +25,7 @@ mod inner {
                 // Even if we enable maintain_errors (thereby preventing the slice from being pushed),
                 // the new-streaming engine still may not error due to early-stopping.
                 maintain_errors: false,
+                slice_node_in_optimized_plan: false,
             }
         }
 
@@ -154,13 +156,14 @@ impl SlicePushDown {
     // slice will be done at this node if we found any
     // we also stop optimization
     fn no_pushdown_finish_opt(
-        &self,
+        &mut self,
         lp: IR,
         state: Option<State>,
         lp_arena: &mut Arena<IR>,
     ) -> PolarsResult<IR> {
         match state {
             Some(state) => {
+                self.slice_node_in_optimized_plan = true;
                 let input = lp_arena.add(lp);
 
                 let lp = IR::Slice {
@@ -628,6 +631,7 @@ impl SlicePushDown {
                     let lp =
                         self.pushdown(alp, Some(State { offset, len }), lp_arena, expr_arena)?;
                     let input = lp_arena.add(lp);
+                    self.slice_node_in_optimized_plan = true;
                     Ok(Slice {
                         input,
                         offset: outer_slice.offset,

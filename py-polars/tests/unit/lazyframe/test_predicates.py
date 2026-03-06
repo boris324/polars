@@ -1358,3 +1358,20 @@ def test_predicate_slice_pushdown_26816() -> None:
         q.collect(),
         pl.DataFrame({"a": [2, 3, 4], "s": [4, 6, 8]}),
     )
+
+
+def test_repeated_slice_pushdown_26815() -> None:
+    q = (
+        pl.concat(
+            [
+                pl.LazyFrame({"a": [0, 1, 2, 3, 4]}),
+                pl.LazyFrame({"a": [5, 6, 7, 8, 9]}),
+            ]
+        )
+        .slice(3, 5)
+        .tail(3)
+    )
+
+    print(q.explain())
+
+    print(q.collect())
